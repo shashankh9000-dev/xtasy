@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
-import { initialTeams, type Team, type GamePoints } from '@/lib/data';
+import { initialTeams, type Team } from '@/lib/data';
 import { Trash2, Edit, Save, PlusCircle, WandSparkles, Shield, User, Crown, Upload } from 'lucide-react';
 import { generateRankingInsightsAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -29,8 +29,10 @@ export function RankingsSection() {
   const [commentary, setCommentary] = useState('Generate insights to see the latest commentary!');
   const [isGenerating, setIsGenerating] = useState(false);
   const teamLogoInputRef = useRef<HTMLInputElement>(null);
-
-  const gameNames = ['Game 1', 'Game 2', 'Game 3'];
+  
+  const [gameNames, setGameNames] = useState<string[]>(['Game 1', 'Game 2', 'Game 3']);
+  const [editingGameNameIndex, setEditingGameNameIndex] = useState<number | null>(null);
+  const [editedGameName, setEditedGameName] = useState('');
 
   const handlePointsChange = (teamId: number, gameName: string, value: string) => {
     const points = Number(value);
@@ -95,8 +97,33 @@ export function RankingsSection() {
     }
   };
 
+  const handleEditGameName = (index: number, name: string) => {
+    setEditingGameNameIndex(index);
+    setEditedGameName(name);
+  };
+
+  const handleSaveGameName = (index: number) => {
+    const newGameNames = [...gameNames];
+    const oldGameName = gameNames[index];
+    newGameNames[index] = editedGameName;
+    setGameNames(newGameNames);
+    
+    const newTeams = teams.map(team => {
+        const newGamePoints = { ...team.gamePoints };
+        if (Object.prototype.hasOwnProperty.call(newGamePoints, oldGameName)) {
+            newGamePoints[editedGameName] = newGamePoints[oldGameName];
+            delete newGamePoints[oldGameName];
+        }
+        const newTotalPoints = Object.values(newGamePoints).reduce((sum, p) => sum + p, 0);
+        return { ...team, gamePoints: newGamePoints, overallPoints: newTotalPoints };
+    });
+    setTeams(newTeams);
+    setEditingGameNameIndex(null);
+    setEditedGameName('');
+  };
+
   return (
-    <Card className="shadow-xl bg-card/80 backdrop-blur-sm">
+    <Card className="shadow-xl bg-card/70 backdrop-blur-lg">
       <input
         type="file"
         ref={teamLogoInputRef}
@@ -110,7 +137,7 @@ export function RankingsSection() {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="rankings">
-          <TabsList className="grid w-full grid-cols-3 bg-muted/50 backdrop-blur-sm">
+          <TabsList className="grid w-full grid-cols-3 bg-muted/50 backdrop-blur-md">
             <TabsTrigger value="rankings">Rankings</TabsTrigger>
             <TabsTrigger value="points">Points Table</TabsTrigger>
             <TabsTrigger value="teams">Teams</TabsTrigger>
@@ -131,7 +158,7 @@ export function RankingsSection() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-secondary/50 backdrop-blur-sm">
+                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-secondary/50 backdrop-blur-md">
                         {commentary}
                     </p>
                 </CardContent>
@@ -174,8 +201,31 @@ export function RankingsSection() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Team</TableHead>
-                    {gameNames.map((name) => (
-                      <TableHead key={name} className="text-right">{name}</TableHead>
+                    {gameNames.map((name, index) => (
+                      <TableHead key={index} className="text-right">
+                        {isAdmin && editingGameNameIndex === index ? (
+                           <div className="flex items-center justify-end gap-2">
+                             <Input
+                               type="text"
+                               value={editedGameName}
+                               onChange={(e) => setEditedGameName(e.target.value)}
+                               className="w-28 text-right bg-transparent"
+                             />
+                             <Button size="icon" variant="ghost" onClick={() => handleSaveGameName(index)}>
+                               <Save className="h-4 w-4" />
+                             </Button>
+                           </div>
+                        ) : (
+                          <div className="flex items-center justify-end gap-2">
+                            <span>{name}</span>
+                            {isAdmin && (
+                              <Button size="icon" variant="ghost" onClick={() => handleEditGameName(index, name)}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </TableHead>
                     ))}
                     <TableHead className="text-right font-bold">Total</TableHead>
                   </TableRow>
@@ -190,11 +240,11 @@ export function RankingsSection() {
                             <Input
                               type="number"
                               className="w-20 float-right text-right bg-transparent"
-                              value={team.gamePoints[name as keyof GamePoints] || 0}
+                              value={team.gamePoints[name] || 0}
                               onChange={(e) => handlePointsChange(team.id, name, e.target.value)}
                             />
                           ) : (
-                            team.gamePoints[name as keyof GamePoints] || 0
+                            team.gamePoints[name] || 0
                           )}
                         </TableCell>
                       ))}

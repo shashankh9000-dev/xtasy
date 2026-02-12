@@ -47,7 +47,7 @@ export function MainView() {
                 data-ai-hint={backgroundImage.imageHint}
                 fill
                 priority
-                className="fixed inset-0 w-full h-full object-cover z-0 filter blur-sm scale-110"
+                className="fixed inset-0 w-full h-full object-cover z-0 filter blur-lg scale-110"
                 />
             )}
             <div className="fixed inset-0 bg-background/90 z-10" />
@@ -67,7 +67,7 @@ export function MainView() {
           data-ai-hint={backgroundImage.imageHint}
           fill
           priority
-          className="fixed inset-0 w-full h-full object-cover z-0 filter blur-sm scale-110"
+          className="fixed inset-0 w-full h-full object-cover z-0 filter blur-lg scale-110"
         />
       )}
       <div className="fixed inset-0 bg-background/90 z-10" />

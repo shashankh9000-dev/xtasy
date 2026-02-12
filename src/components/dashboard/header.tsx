@@ -29,7 +29,7 @@ export function PageHeader() {
   };
 
   return (
-    <header className="w-full bg-card/80 backdrop-blur-sm shadow-md rounded-lg p-4 flex items-center justify-between sticky top-4 z-30">
+    <header className="w-full bg-card/70 backdrop-blur-lg shadow-md rounded-lg p-4 flex items-center justify-between sticky top-4 z-30">
       <div className="flex items-center gap-4 flex-1">
         <div className="relative group">
             <Image

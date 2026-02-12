@@ -38,7 +38,7 @@ export function PageFooter() {
 
   return (
     <footer className="w-full mt-8">
-      <Card className="shadow-lg bg-card/80 backdrop-blur-sm">
+      <Card className="shadow-lg bg-card/70 backdrop-blur-lg">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="font-headline text-2xl">Get In Touch</CardTitle>
           {isAdmin && (

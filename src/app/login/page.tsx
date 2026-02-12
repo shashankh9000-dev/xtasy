@@ -13,10 +13,10 @@ export default function LoginPage() {
           alt={backgroundImage.description}
           data-ai-hint={backgroundImage.imageHint}
           fill
-          className="absolute inset-0 z-0 object-cover opacity-30 blur-sm"
+          className="absolute inset-0 z-0 object-cover opacity-30 blur-lg"
         />
       )}
-      <div className="absolute inset-0 z-10 bg-background/80 backdrop-blur-sm"></div>
+      <div className="absolute inset-0 z-10 bg-background/80 backdrop-blur-lg"></div>
       <div className="z-20 w-full max-w-md">
         <div className="text-center mb-8">
             <h1 className="font-headline text-5xl md:text-7xl font-bold animated-gradient-text">

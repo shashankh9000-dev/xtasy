@@ -57,7 +57,7 @@ export function ScheduleSection() {
   }
 
   return (
-    <Card className="shadow-xl bg-card/80 backdrop-blur-sm">
+    <Card className="shadow-xl bg-card/70 backdrop-blur-lg">
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
             <CardTitle className="font-headline text-3xl">Event Schedule</CardTitle>
@@ -71,7 +71,7 @@ export function ScheduleSection() {
             <h3 className="font-headline text-xl font-bold mb-4 border-b pb-2">{new Date(date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h3>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
               {dayEvents.map((event) => (
-                <Card key={event.id} className="flex flex-col bg-card/50 backdrop-blur-sm">
+                <Card key={event.id} className="flex flex-col bg-card/50 backdrop-blur-md">
                   <CardHeader>
                     <CardTitle>{event.name}</CardTitle>
                     <CardDescription>{new Date(`${event.date}T${event.time}`).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</CardDescription>

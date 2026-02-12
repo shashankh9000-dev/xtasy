@@ -30,7 +30,7 @@ export function AnimatedTitle() {
   };
 
   return (
-    <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-card/80 backdrop-blur-sm">
+    <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-card/70 backdrop-blur-lg">
       <div className="relative group flex items-center gap-4">
         <div className="relative">
             <Image

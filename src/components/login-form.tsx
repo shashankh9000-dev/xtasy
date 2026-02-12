@@ -27,7 +27,7 @@ export function LoginForm() {
   };
 
   return (
-    <Card className="shadow-2xl bg-card/80 backdrop-blur-sm">
+    <Card className="shadow-2xl bg-card/70 backdrop-blur-lg">
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Login</CardTitle>
         <CardDescription>Use your email to access the dashboard.</CardDescription>

@@ -1,7 +1,5 @@
 export type GamePoints = {
-  'Game 1': number;
-  'Game 2': number;
-  'Game 3': number;
+  [key: string]: number;
 };
 
 export type Team = {
