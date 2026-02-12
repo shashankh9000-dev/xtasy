@@ -63,7 +63,7 @@ export function AnimatedTitle({ appConfig, configRef }: AnimatedTitleProps) {
   };
 
   return (
-    <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-transparent border">
+    <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-transparent">
       <div className="relative group flex items-center gap-4">
         <div className="relative">
             <Image

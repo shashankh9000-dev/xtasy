@@ -59,7 +59,7 @@ export function PageFooter({ appConfig, configRef }: PageFooterProps) {
 
   return (
     <footer className="w-full mt-8">
-      <Card className="shadow-lg bg-transparent border">
+      <Card className="shadow-lg bg-transparent">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="font-headline text-2xl">Get In Touch</CardTitle>
           {isAdmin && (

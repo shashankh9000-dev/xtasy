@@ -198,7 +198,7 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
   };
 
   return (
-    <Card className="shadow-xl bg-transparent border">
+    <Card className="shadow-xl bg-transparent">
       <input
         type="file"
         ref={teamLogoInputRef}
@@ -219,7 +219,7 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
           </TabsList>
           
           <TabsContent value="rankings" className="mt-4">
-            <Card className="bg-transparent border">
+            <Card className="bg-transparent">
                 <CardHeader>
                     <div className="flex justify-between items-start">
                         <div>
