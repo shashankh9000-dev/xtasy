@@ -55,7 +55,7 @@ export function MainView() {
                 alt={"Background"}
                 fill
                 priority
-                className="fixed inset-0 w-full h-full object-cover z-0 filter blur scale-110"
+                className="fixed inset-0 w-full h-full object-cover z-0 filter blur-sm scale-110"
                 />
             )}
             <div className="fixed inset-0 bg-background/80 z-10" />
@@ -75,10 +75,10 @@ export function MainView() {
           data-ai-hint="party crowd"
           fill
           priority
-          className="fixed inset-0 w-full h-full object-cover z-0 filter blur scale-110"
+          className="fixed inset-0 w-full h-full object-cover z-0 filter blur-sm scale-110"
         />
       )}
-      <div className="fixed inset-0 bg-background/80 z-10" />
+      <div className="fixed inset-0 bg-background/95 z-10" />
 
       <main className="relative z-20 container mx-auto px-4 py-4 md:px-6 md:py-6 space-y-8">
         <PageHeader appConfig={appConfig} configRef={configRef} />
