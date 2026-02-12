@@ -1,0 +1,173 @@
+rules_version = '2';
+
+/**
+ * @file firestore.rules
+ * @description Security rules for a fest management application.
+ *
+ * @summary
+ * Core Philosophy: This ruleset implements a straightforward and secure two-tier access model.
+ * All application content (teams, games, events, etc.) is publicly readable by any user,
+ * including unauthenticated visitors. All write operations (creating, updating, or deleting data)
+ * are strictly limited to authenticated users who are designated as administrators.
+ *
+ * Data Structure: The data is organized into several top-level collections (e.g., /teams, /games).
+ * A dedicated top-level collection, /admins/{userId}, serves as an Access Control List (ACL).
+ * The existence of a document in this collection for a given user UID grants them administrative privileges.
+ *
+ * Key Security Decisions:
+ * - Public Read-Only Access: Most data is public to ensure the app is informative for all visitors.
+ * - Admin-Only Writes: All modifications to the database are centrally controlled by administrators,
+ *   preventing unauthorized changes.
+ * - Role-Based Access Control (RBAC): Admin status is determined by checking for a document's
+ *   existence in `/admins/{userId}`. This is highly performant and secure, avoiding the need
+ *   to check custom claims or other user properties.
+ * - Admin Collection Lockdown: The `/admins` collection itself is not readable or writable by any
+ *   client. This prevents users from discovering who the admins are or attempting to grant
+ *   themselves privileges. Admin roles must be managed out-of-band (e.g., via the Firebase Console
+ *   or a trusted server environment).
+ *
+ * Denormalization for Authorization: The use of the `/admins/{userId}` collection is a prime
+ * example of denormalization for authorization. Instead of embedding roles in user profiles, this
+ * dedicated collection allows security rules to perform a fast and simple `exists()` check without
+ * costly `get()` calls, ensuring security decisions are independent and efficient.
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    //-------------------------------------------------------------------------
+    // Helper Functions
+    //-------------------------------------------------------------------------
+
+    /**
+     * Checks if the current user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user is an administrator.
+     * Admin status is granted if a document with the user's UID exists in the /admins collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    //-------------------------------------------------------------------------
+    // App Configuration Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Rules for the singleton App Configuration document.
+     * @path /app_configurations/config
+     * @allow (get) Any user, authenticated or not, can read the app configuration.
+     * @deny (update) A non-administrative user attempts to change the college name.
+     * @principle Public read-only for general data, with admin-only write access for content management.
+     */
+    match /app_configurations/config {
+      allow get: if true;
+      allow list: if true; // Applies to queries on the /app_configurations collection
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    //-------------------------------------------------------------------------
+    // Teams Collection Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Rules for the collection of participating teams.
+     * @path /teams/{teamId}
+     * @allow (list) Any user, authenticated or not, can list all teams.
+     * @deny (create) An authenticated but non-admin user attempts to add a new team.
+     * @principle Public read-only for general data, with admin-only write access for content management.
+     */
+    match /teams/{teamId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    //-------------------------------------------------------------------------
+    // Games Collection Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Rules for the collection of games and competitions.
+     * @path /games/{gameId}
+     * @allow (get) Any visitor can view the details of a specific game.
+     * @deny (delete) A non-admin user tries to delete a game document.
+     * @principle Public read-only for general data, with admin-only write access for content management.
+     */
+    match /games/{gameId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    //-------------------------------------------------------------------------
+    // Team Game Points Collection Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Rules for the points scored by teams in games.
+     * @path /team_game_points/{teamGamePointId}
+     * @allow (list) Any user can query the points data to see rankings.
+     * @deny (update) An authenticated but non-admin user tries to change a team's score.
+     * @principle Public read-only for general data, with admin-only write access for content management.
+     */
+    match /team_game_points/{teamGamePointId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    //-------------------------------------------------------------------------
+    // Events Collection Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Rules for the collection of scheduled fest events.
+     * @path /events/{eventId}
+     * @allow (get) Any user can read the details of a scheduled event.
+     * @deny (create) A regular user attempts to add a new event to the schedule.
+     * @principle Public read-only for general data, with admin-only write access for content management.
+     */
+    match /events/{eventId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    //-------------------------------------------------------------------------
+    // Admins Collection Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Rules for the admin role collection. This collection is used as an ACL by other rules.
+     * @path /admins/{userId}
+     * @allow No client-side operations are permitted. This collection should only be managed via the Firebase Console or a trusted server-side process.
+     * @deny (get) Any user, including an admin, attempts to read an admin document.
+     * @deny (list) Any user, including an admin, attempts to list all admins.
+     * @deny (create) Any user, including an admin, attempts to make another user an admin from the client.
+     * @principle Enforces a "least privilege" model by completely locking down the sensitive admin role collection from all client access. Its sole purpose is for server-side rule evaluation.
+     */
+    match /admins/{userId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+  }
+}

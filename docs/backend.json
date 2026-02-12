@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "AppConfiguration": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AppConfiguration",
+      "type": "object",
+      "description": "Stores global application settings and customizable content editable by administrators, such as branding elements, primary content, and footer information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AppConfiguration entity."
+        },
+        "collegeLogoUrl": {
+          "type": "string",
+          "description": "URL of the college logo displayed in the header.",
+          "format": "uri"
+        },
+        "collegeName": {
+          "type": "string",
+          "description": "Name of the college displayed in the header."
+        },
+        "festLogoUrl": {
+          "type": "string",
+          "description": "URL of the main fest logo displayed in the center of the page.",
+          "format": "uri"
+        },
+        "eventName": {
+          "type": "string",
+          "description": "The main event name to be displayed with live animation."
+        },
+        "eventNameFont": {
+          "type": "string",
+          "description": "Specifies the font style or name for the animating event name."
+        },
+        "backgroundImageUrl": {
+          "type": "string",
+          "description": "URL of the attractive background image for the application.",
+          "format": "uri"
+        },
+        "aboutUsText": {
+          "type": "string",
+          "description": "Content for the 'About Us' section in the application footer."
+        },
+        "instagramHandle": {
+          "type": "string",
+          "description": "Instagram handle for the fest, displayed in the footer."
+        },
+        "contactUsText": {
+          "type": "string",
+          "description": "Contact information or text for the 'Contact Us' section in the footer."
+        }
+      },
+      "required": [
+        "id",
+        "collegeLogoUrl",
+        "collegeName",
+        "festLogoUrl",
+        "eventName",
+        "backgroundImageUrl",
+        "aboutUsText",
+        "instagramHandle",
+        "contactUsText"
+      ]
+    },
+    "Team": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Team",
+      "type": "object",
+      "description": "Represents a participating team in the fest, including its name, leadership, and logo.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Team entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the team."
+        },
+        "captainName": {
+          "type": "string",
+          "description": "The name of the team's captain."
+        },
+        "viceCaptainName": {
+          "type": "string",
+          "description": "The name of the team's vice-captain."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "URL of the team's logo.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "captainName",
+        "viceCaptainName"
+      ]
+    },
+    "Game": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Game",
+      "type": "object",
+      "description": "Represents a specific game or competition that is part of the fest.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Game entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the game (e.g., 'Game 1', 'Football')."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "TeamGamePoints": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TeamGamePoints",
+      "type": "object",
+      "description": "Stores the points accumulated by a specific team for a particular game, facilitating the ranking system. This entity models a many-to-many relationship with attributes between Team and Game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TeamGamePoints entity."
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Reference to the Team that scored the points. (Relationship: Team 1:N TeamGamePoints)"
+        },
+        "gameId": {
+          "type": "string",
+          "description": "Reference to the Game for which the points were scored. (Relationship: Game 1:N TeamGamePoints)"
+        },
+        "points": {
+          "type": "number",
+          "description": "The total points scored by the team in this specific game."
+        }
+      },
+      "required": [
+        "id",
+        "teamId",
+        "gameId",
+        "points"
+      ]
+    },
+    "Event": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Event",
+      "type": "object",
+      "description": "Represents a scheduled event during the fest, including its name, description, and exact timing.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Event entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name or title of the event."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the event."
+        },
+        "scheduledDateTime": {
+          "type": "string",
+          "description": "The date and time when the event is scheduled to occur.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "scheduledDateTime"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/app_configurations/config",
+        "definition": {
+          "entityName": "AppConfiguration",
+          "schema": {
+            "$ref": "#/backend/entities/AppConfiguration"
+          },
+          "description": "Global application settings and customizable content. This is a singleton document that can only be modified by administrators but is readable by all users."
+        }
+      },
+      {
+        "path": "/teams/{teamId}",
+        "definition": {
+          "entityName": "Team",
+          "schema": {
+            "$ref": "#/backend/entities/Team"
+          },
+          "description": "Collection of all participating teams in the fest. Documents are publicly readable but can only be created, updated, or deleted by administrators.",
+          "params": [
+            {
+              "name": "teamId",
+              "description": "Unique identifier for a specific team."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/games/{gameId}",
+        "definition": {
+          "entityName": "Game",
+          "schema": {
+            "$ref": "#/backend/entities/Game"
+          },
+          "description": "Collection of all games or competitions held during the fest. Documents are publicly readable but can only be created, updated, or deleted by administrators.",
+          "params": [
+            {
+              "name": "gameId",
+              "description": "Unique identifier for a specific game."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/team_game_points/{teamGamePointId}",
+        "definition": {
+          "entityName": "TeamGamePoints",
+          "schema": {
+            "$ref": "#/backend/entities/TeamGamePoints"
+          },
+          "description": "Stores the points accumulated by a specific team for a particular game. This collection facilitates flexible queries for calculating team rankings. Documents are publicly readable but can only be created, updated, or deleted by administrators.",
+          "params": [
+            {
+              "name": "teamGamePointId",
+              "description": "Unique identifier for a specific entry of team points in a game."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/events/{eventId}",
+        "definition": {
+          "entityName": "Event",
+          "schema": {
+            "$ref": "#/backend/entities/Event"
+          },
+          "description": "Collection of all scheduled events during the fest. Documents are publicly readable but can only be created, updated, or deleted by administrators.",
+          "params": [
+            {
+              "name": "eventId",
+              "description": "Unique identifier for a specific event."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/admins/{userId}",
+        "definition": {
+          "entityName": "admin",
+          "schema": {
+            "$ref": "#/backend/entities/Admin"
+          },
+          "description": "A dedicated collection to mark users as administrators. The document ID is the Firebase Authentication UID of the user. The existence of a document in this collection signifies administrative privileges, used for robust authorization independence in security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user who is an administrator."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed following the core principles of Authorization Independence, Clarity of Intent, DBAC, QAPs, and Invariants. The primary strategy employed is Structural Segregation to ensure homogeneous security postures within collections and Authorization Independence via denormalization for role-based access.\n\n**Authorization Independence:** This design critically avoids hierarchical authorization dependencies by storing all role-based access information in a dedicated top-level collection: `/admins/{userId}`. To determine if a user is an administrator, security rules will perform a direct `exists(/databases/$(database)/documents/admins/$(request.auth.uid))` check. This eliminates the need for `get()` calls in rules to fetch parent documents or user profiles, ensuring that security decisions are atomic and highly performant. For the main application data (AppConfiguration, Teams, Games, TeamGamePoints, Events), access control is uniform: public read access for all users (authenticated or unauthenticated) and admin-only write access. This uniformity means that no individual document within these collections needs to carry specific `ownerId` or `members` fields for authorization, thus further simplifying rules and ensuring independence.\n\n**QAPs (Rules are not Filters):** All publicly readable collections (`/app_configurations`, `/teams`, `/games`, `/team_game_points`, `/events`) are structured such that every document within them has the same security requirements (publicly readable). This ensures that when a user performs a `list` query on these collections, the Firestore security rules do not need to filter the results. Instead, the `list` operation will return all documents, satisfying the Query-as-Permission principle. Write operations are restricted globally to administrators, preventing non-admin users from attempting writes that would then be filtered by rules. The `/admins` collection itself is used solely for rules validation and is not intended for public listing.\n\n**Data Management:**\n*   `AppConfiguration`: Stored as a singleton document at `/app_configurations/config` for global settings editable only by administrators.\n*   `Teams`, `Games`, `Events`: Managed in top-level collections, `/teams/{teamId}`, `/games/{gameId}`, and `/events/{eventId}` respectively. These are publicly readable and admin-editable, maintaining homogeneous security.\n*   `TeamGamePoints`: A flat collection `/team_game_points/{teamGamePointId}` is used to store individual team-game point entries. This allows for flexible querying (e.g., all points for a team, all points for a game) and easy calculation of rankings (which can be done client-side or via a Cloud Function aggregating points for each team).\n*   `Admins`: The `/admins/{userId}` collection acts as a whitelist for administrators. The presence of a document with a user's UID as its ID grants administrative rights. This adheres to the DBAC principle, making roles database-driven rather than reliant on custom claims.\n\nWhile the `Admin` entity schema is not explicitly provided in the input, a conceptual reference `#/backend/entities/Admin` is used for consistency with the `$ref` requirement."
+  }
+}
