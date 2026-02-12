@@ -198,7 +198,7 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
   };
 
   return (
-    <Card className="shadow-xl bg-card/50 backdrop-blur-lg">
+    <Card className="shadow-xl bg-transparent border">
       <input
         type="file"
         ref={teamLogoInputRef}
@@ -212,14 +212,14 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="rankings">
-          <TabsList className="grid w-full grid-cols-3 bg-muted/50 backdrop-blur-md">
+          <TabsList className="grid w-full grid-cols-3 bg-transparent">
             <TabsTrigger value="rankings">Rankings</TabsTrigger>
             <TabsTrigger value="points">Points Table</TabsTrigger>
             <TabsTrigger value="teams">Teams</TabsTrigger>
           </TabsList>
           
           <TabsContent value="rankings" className="mt-4">
-            <Card className="bg-card/40">
+            <Card className="bg-transparent border">
                 <CardHeader>
                     <div className="flex justify-between items-start">
                         <div>
@@ -233,7 +233,7 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-secondary/40 backdrop-blur-md">
+                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-transparent">
                         {commentary}
                     </p>
                 </CardContent>

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Edit2, Save, Upload } from 'lucide-react';
+import { Edit2, Save, Upload, Image as ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import placeholderData from '@/lib/placeholder-images.json';
 import { Card } from '@/components/ui/card';
@@ -25,6 +25,7 @@ export function AnimatedTitle({ appConfig, configRef }: AnimatedTitleProps) {
   const festLogoPlaceholder = placeholderData.placeholderImages.find(p => p.id === 'fest-logo');
   const [festLogoUrl, setFestLogoUrl] = useState(festLogoPlaceholder?.imageUrl || '');
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const bgInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (appConfig) {
@@ -49,8 +50,20 @@ export function AnimatedTitle({ appConfig, configRef }: AnimatedTitleProps) {
     }
   };
 
+  const handleBgImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const backgroundImageUrl = reader.result as string;
+        setDocumentNonBlocking(configRef, { backgroundImageUrl }, { merge: true });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   return (
-    <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-card/50 backdrop-blur-lg">
+    <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-transparent border">
       <div className="relative group flex items-center gap-4">
         <div className="relative">
             <Image
@@ -113,6 +126,21 @@ export function AnimatedTitle({ appConfig, configRef }: AnimatedTitleProps) {
         </div>
       </div>
       <p className="mt-4 text-muted-foreground text-lg">Welcome to the future of college fests.</p>
+      {isAdmin && (
+        <div className="mt-6">
+            <Button variant="outline" onClick={() => bgInputRef.current?.click()}>
+                <ImageIcon className="mr-2" />
+                Change Background
+            </Button>
+            <input
+                type="file"
+                ref={bgInputRef}
+                onChange={handleBgImageChange}
+                className="hidden"
+                accept="image/*"
+            />
+        </div>
+      )}
     </Card>
   );
 }
