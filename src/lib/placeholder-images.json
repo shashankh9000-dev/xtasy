@@ -14,9 +14,9 @@
     },
     {
       "id": "background-image",
-      "description": "Placeholder for the main background image",
-      "imageUrl": "https://images.unsplash.com/photo-1620736287754-0647f41d1c61?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxjb2xsZWdlJTIwZmVzdHxlbnwwfHx8fDE3NzA4NjM4Mzh8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "college fest"
+      "description": "A crowd at a concert with bright lights.",
+      "imageUrl": "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=1080",
+      "imageHint": "concert crowd"
     },
     {
       "id": "team-logo-1",
