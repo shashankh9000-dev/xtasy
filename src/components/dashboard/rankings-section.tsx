@@ -110,14 +110,14 @@ export function RankingsSection() {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="rankings">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-3 bg-muted/50 backdrop-blur-sm">
             <TabsTrigger value="rankings">Rankings</TabsTrigger>
             <TabsTrigger value="points">Points Table</TabsTrigger>
             <TabsTrigger value="teams">Teams</TabsTrigger>
           </TabsList>
           
           <TabsContent value="rankings" className="mt-4">
-            <Card>
+            <Card className="bg-card/50">
                 <CardHeader>
                     <div className="flex justify-between items-start">
                         <div>
@@ -131,7 +131,7 @@ export function RankingsSection() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-secondary">
+                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-secondary/50 backdrop-blur-sm">
                         {commentary}
                     </p>
                 </CardContent>
@@ -146,7 +146,7 @@ export function RankingsSection() {
               </TableHeader>
               <TableBody>
                 {sortedTeams.map((team, index) => (
-                  <TableRow key={team.id}>
+                  <TableRow key={team.id} className="hover:bg-muted/20">
                     <TableCell className="font-bold text-lg">{index + 1}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-4">
@@ -182,14 +182,14 @@ export function RankingsSection() {
                 </TableHeader>
                 <TableBody>
                   {teams.map((team) => (
-                    <TableRow key={team.id}>
+                    <TableRow key={team.id} className="hover:bg-muted/20">
                       <TableCell className="font-medium">{team.name}</TableCell>
                       {gameNames.map((name) => (
                         <TableCell key={name} className="text-right">
                           {isAdmin ? (
                             <Input
                               type="number"
-                              className="w-20 float-right text-right"
+                              className="w-20 float-right text-right bg-transparent"
                               value={team.gamePoints[name as keyof GamePoints] || 0}
                               onChange={(e) => handlePointsChange(team.id, name, e.target.value)}
                             />
@@ -219,7 +219,7 @@ export function RankingsSection() {
                 </TableHeader>
                 <TableBody>
                     {teams.map((team) => (
-                    <TableRow key={team.id}>
+                    <TableRow key={team.id} className="hover:bg-muted/20">
                         {editingTeamId === team.id ? (
                             <>
                                 <TableCell>
@@ -239,19 +239,19 @@ export function RankingsSection() {
                                                 <Upload size={20} className="text-white" />
                                             </div>
                                         </div>
-                                        <Input value={editedTeamData?.name || ''} onChange={e => setEditedTeamData({...editedTeamData, name: e.target.value})} />
+                                        <Input value={editedTeamData?.name || ''} onChange={e => setEditedTeamData({...editedTeamData, name: e.target.value})} className="bg-transparent"/>
                                     </div>
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex items-center gap-2">
                                         <Crown/>
-                                        <Input value={editedTeamData?.captain || ''} onChange={e => setEditedTeamData({...editedTeamData, captain: e.target.value})} />
+                                        <Input value={editedTeamData?.captain || ''} onChange={e => setEditedTeamData({...editedTeamData, captain: e.target.value})} className="bg-transparent"/>
                                     </div>
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex items-center gap-2">
                                         <User/>
-                                        <Input value={editedTeamData?.viceCaptain || ''} onChange={e => setEditedTeamData({...editedTeamData, viceCaptain: e.target.value})} />
+                                        <Input value={editedTeamData?.viceCaptain || ''} onChange={e => setEditedTeamData({...editedTeamData, viceCaptain: e.target.value})} className="bg-transparent"/>
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-right">

@@ -38,7 +38,7 @@ export function PageFooter() {
 
   return (
     <footer className="w-full mt-8">
-      <Card className="shadow-lg">
+      <Card className="shadow-lg bg-card/80 backdrop-blur-sm">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="font-headline text-2xl">Get In Touch</CardTitle>
           {isAdmin && (
@@ -63,7 +63,7 @@ export function PageFooter() {
               <Textarea
                 value={aboutUs}
                 onChange={(e) => setAboutUs(e.target.value)}
-                className="h-32"
+                className="h-32 bg-transparent"
               />
             ) : (
               <p className="text-muted-foreground">{aboutUs}</p>
@@ -73,7 +73,7 @@ export function PageFooter() {
             <div>
               <h3 className="font-headline text-lg font-semibold mb-2">Follow Us</h3>
               {isEditing ? (
-                <Input value={instagram} onChange={(e) => setInstagram(e.target.value)} />
+                <Input value={instagram} onChange={(e) => setInstagram(e.target.value)} className="bg-transparent" />
               ) : (
                 <a href="#" className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
                   <Instagram />
@@ -84,7 +84,7 @@ export function PageFooter() {
             <div>
               <h3 className="font-headline text-lg font-semibold mb-2">Contact Us</h3>
               {isEditing ? (
-                <Input value={contact} onChange={(e) => setContact(e.target.value)} />
+                <Input value={contact} onChange={(e) => setContact(e.target.value)} className="bg-transparent" />
               ) : (
                 <p className="text-muted-foreground">{contact}</p>
               )}
