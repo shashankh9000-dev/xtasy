@@ -50,7 +50,7 @@ export function AnimatedTitle({ appConfig, configRef }: AnimatedTitleProps) {
   };
 
   return (
-    <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-card/70 backdrop-blur-lg">
+    <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-card/50 backdrop-blur-lg">
       <div className="relative group flex items-center gap-4">
         <div className="relative">
             <Image

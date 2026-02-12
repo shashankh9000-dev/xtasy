@@ -13,7 +13,7 @@ export default function LoginPage() {
           alt={backgroundImage.description}
           data-ai-hint={backgroundImage.imageHint}
           fill
-          className="absolute inset-0 z-0 object-cover opacity-30 blur-lg"
+          className="absolute inset-0 z-0 object-cover opacity-30 blur"
         />
       )}
       <div className="absolute inset-0 z-10 bg-background/80 backdrop-blur-lg"></div>
