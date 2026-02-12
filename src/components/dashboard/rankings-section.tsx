@@ -1,0 +1,257 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import Image from 'next/image';
+import { useAuth } from '@/hooks/use-auth';
+import { initialTeams, type Team, type GamePoints } from '@/lib/data';
+import { Trash2, Edit, Save, PlusCircle, WandSparkles, Shield, User, Crown } from 'lucide-react';
+import { generateRankingInsightsAction } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+
+export function RankingsSection() {
+  const { isAdmin } = useAuth();
+  const { toast } = useToast();
+  const [teams, setTeams] = useState<Team[]>(initialTeams);
+  const [editingTeamId, setEditingTeamId] = useState<number | null>(null);
+  const [editedTeamData, setEditedTeamData] = useState<Partial<Team> | null>(null);
+  const [commentary, setCommentary] = useState('Generate insights to see the latest commentary!');
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const gameNames = ['Game 1', 'Game 2', 'Game 3'];
+
+  const handlePointsChange = (teamId: number, gameName: string, value: string) => {
+    const points = Number(value);
+    if (isNaN(points)) return;
+
+    setTeams(
+      teams.map((team) => {
+        if (team.id === teamId) {
+          const newGamePoints = { ...team.gamePoints, [gameName]: points };
+          const newTotalPoints = Object.values(newGamePoints).reduce((sum, p) => sum + p, 0);
+          return { ...team, gamePoints: newGamePoints, overallPoints: newTotalPoints };
+        }
+        return team;
+      })
+    );
+  };
+  
+  const sortedTeams = useMemo(() => 
+    [...teams].sort((a, b) => b.overallPoints - a.overallPoints),
+  [teams]);
+
+  const handleEditClick = (team: Team) => {
+    setEditingTeamId(team.id);
+    setEditedTeamData(team);
+  };
+
+  const handleSaveClick = (teamId: number) => {
+    if (!editedTeamData) return;
+    setTeams(teams.map(t => t.id === teamId ? {...t, ...editedTeamData} as Team : t));
+    setEditingTeamId(null);
+    setEditedTeamData(null);
+  };
+
+  const handleGenerateInsights = async () => {
+    setIsGenerating(true);
+    const input = {
+        teams: sortedTeams.map((team, index) => ({
+            name: team.name,
+            currentRank: index + 1,
+            overallPoints: team.overallPoints,
+            gamePoints: Object.entries(team.gamePoints).map(([gameName, points]) => ({gameName, points}))
+        }))
+    }
+    const result = await generateRankingInsightsAction(input);
+    if (result.success && result.commentary) {
+        setCommentary(result.commentary);
+        toast({ title: "Insights Generated", description: "The rankings have been analyzed." });
+    } else {
+        toast({ variant: 'destructive', title: "Error", description: result.error });
+    }
+    setIsGenerating(false);
+  }
+
+  return (
+    <Card className="shadow-xl bg-card/80 backdrop-blur-sm">
+      <CardHeader>
+        <CardTitle className="font-headline text-3xl">Leaderboard</CardTitle>
+        <CardDescription>Track team performance and rankings.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Tabs defaultValue="rankings">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="rankings">Rankings</TabsTrigger>
+            <TabsTrigger value="points">Points Table</TabsTrigger>
+            <TabsTrigger value="teams">Teams</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="rankings" className="mt-4">
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <CardTitle className="font-headline">Commentator's Insights</CardTitle>
+                            <CardDescription>AI-powered analysis of the current standings.</CardDescription>
+                        </div>
+                        {isAdmin && <Button onClick={handleGenerateInsights} disabled={isGenerating}>
+                            <WandSparkles className="mr-2 h-4 w-4"/>
+                            {isGenerating ? "Analyzing..." : "Generate Insights"}
+                        </Button>}
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-secondary">
+                        {commentary}
+                    </p>
+                </CardContent>
+            </Card>
+            <Table className="mt-4">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[80px]">Rank</TableHead>
+                  <TableHead>Team</TableHead>
+                  <TableHead className="text-right">Total Points</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sortedTeams.map((team, index) => (
+                  <TableRow key={team.id}>
+                    <TableCell className="font-bold text-lg">{index + 1}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-4">
+                        <Image
+                          src={team.logoUrl}
+                          alt={`${team.name} logo`}
+                          data-ai-hint="team logo"
+                          width={40}
+                          height={40}
+                          className="rounded-full object-cover"
+                        />
+                        <span className="font-medium">{team.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-bold text-lg text-primary">{team.overallPoints}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsContent>
+
+          <TabsContent value="points" className="mt-4">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Team</TableHead>
+                    {gameNames.map((name) => (
+                      <TableHead key={name} className="text-right">{name}</TableHead>
+                    ))}
+                    <TableHead className="text-right font-bold">Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {teams.map((team) => (
+                    <TableRow key={team.id}>
+                      <TableCell className="font-medium">{team.name}</TableCell>
+                      {gameNames.map((name) => (
+                        <TableCell key={name} className="text-right">
+                          {isAdmin ? (
+                            <Input
+                              type="number"
+                              className="w-20 float-right text-right"
+                              value={team.gamePoints[name as keyof GamePoints] || 0}
+                              onChange={(e) => handlePointsChange(team.id, name, e.target.value)}
+                            />
+                          ) : (
+                            team.gamePoints[name as keyof GamePoints] || 0
+                          )}
+                        </TableCell>
+                      ))}
+                      <TableCell className="text-right font-bold">{team.overallPoints}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="teams" className="mt-4">
+            <div className="overflow-x-auto">
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Team</TableHead>
+                    <TableHead>Captain</TableHead>
+                    <TableHead>Vice-Captain</TableHead>
+                    {isAdmin && <TableHead className="text-right">Actions</TableHead>}
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {teams.map((team) => (
+                    <TableRow key={team.id}>
+                        {editingTeamId === team.id ? (
+                            <>
+                                <TableCell>
+                                    <div className="flex items-center gap-2">
+                                        <Shield/>
+                                        <Input value={editedTeamData?.name} onChange={e => setEditedTeamData({...editedTeamData, name: e.target.value})} />
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center gap-2">
+                                        <Crown/>
+                                        <Input value={editedTeamData?.captain} onChange={e => setEditedTeamData({...editedTeamData, captain: e.target.value})} />
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center gap-2">
+                                        <User/>
+                                        <Input value={editedTeamData?.viceCaptain} onChange={e => setEditedTeamData({...editedTeamData, viceCaptain: e.target.value})} />
+                                    </div>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <Button size="sm" onClick={() => handleSaveClick(team.id)}><Save className="h-4 w-4"/> </Button>
+                                </TableCell>
+                            </>
+                        ) : (
+                            <>
+                                <TableCell>
+                                    <div className="flex items-center gap-4">
+                                        <Image src={team.logoUrl} alt={`${team.name} logo`} width={40} height={40} className="rounded-full"/>
+                                        <span className="font-medium">{team.name}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>{team.captain}</TableCell>
+                                <TableCell>{team.viceCaptain}</TableCell>
+                                {isAdmin && (
+                                    <TableCell className="text-right">
+                                        <Button variant="ghost" size="icon" onClick={() => handleEditClick(team)}><Edit className="h-4 w-4"/></Button>
+                                        <Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="h-4 w-4"/></Button>
+                                    </TableCell>
+                                )}
+                            </>
+                        )}
+                    </TableRow>
+                    ))}
+                </TableBody>
+                </Table>
+            </div>
+            {isAdmin && <Button className="mt-4"><PlusCircle className="mr-2"/>Add Team</Button>}
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
+  );
+}
