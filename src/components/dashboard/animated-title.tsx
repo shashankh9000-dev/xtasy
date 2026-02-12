@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Edit2, Save } from 'lucide-react';
+import { Edit2, Save, Upload } from 'lucide-react';
 import Image from 'next/image';
 import placeholderData from '@/lib/placeholder-images.json';
 import { Card } from '@/components/ui/card';
@@ -12,47 +12,51 @@ import { Card } from '@/components/ui/card';
 export function AnimatedTitle() {
   const { isAdmin } = useAuth();
   const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [isEditingLogo, setIsEditingLogo] = useState(false);
   const [festName, setFestName] = useState('xtasy2026');
   
   const festLogoPlaceholder = placeholderData.placeholderImages.find(p => p.id === 'fest-logo');
   const [festLogoUrl, setFestLogoUrl] = useState(festLogoPlaceholder?.imageUrl || '');
+  const logoInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFestLogoUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   return (
     <Card className="relative w-full flex flex-col items-center justify-center py-16 md:py-24 overflow-hidden shadow-xl bg-card/80 backdrop-blur-sm">
       <div className="relative group flex items-center gap-4">
-        {isEditingLogo ? (
-           <div className="flex items-center gap-2">
-            <Input
-              type="text"
-              value={festLogoUrl}
-              onChange={(e) => setFestLogoUrl(e.target.value)}
-              className="w-80"
-              placeholder="Fest Logo URL"
-            />
-            <Button size="icon" onClick={() => setIsEditingLogo(false)}>
-              <Save />
-            </Button>
-          </div>
-        ) : (
-          <div className="relative">
+        <div className="relative">
             <Image
-              src={festLogoUrl}
-              alt={festLogoPlaceholder?.description || 'Fest Logo'}
-              data-ai-hint={festLogoPlaceholder?.imageHint}
-              width={150}
-              height={150}
-              className="rounded-full object-cover border-4 border-background shadow-lg transition-transform duration-300 group-hover:scale-105"
+                src={festLogoUrl}
+                alt={festLogoPlaceholder?.description || 'Fest Logo'}
+                data-ai-hint={festLogoPlaceholder?.imageHint}
+                width={150}
+                height={150}
+                className="rounded-full object-cover border-4 border-background shadow-lg transition-transform duration-300 group-hover:scale-105"
             />
             {isAdmin && (
-              <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button size="icon" variant="ghost" className="text-white hover:bg-white/20" onClick={() => setIsEditingLogo(true)}>
-                  <Edit2 size={24} />
-                </Button>
-              </div>
+                <div 
+                    className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    onClick={() => logoInputRef.current?.click()}
+                >
+                    <Upload size={32} className="text-white" />
+                    <input
+                        type="file"
+                        ref={logoInputRef}
+                        onChange={handleLogoChange}
+                        className="hidden"
+                        accept="image/*"
+                    />
+                </div>
             )}
-          </div>
-        )}
+        </div>
       </div>
 
       <div className="relative group text-center mt-6">
@@ -77,7 +81,7 @@ export function AnimatedTitle() {
           <Button
             size="icon"
             variant="ghost"
-            className="absolute -top-2 -right-12 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute top-0 right-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
             onClick={() => setIsEditingTitle(true)}
           >
             <Edit2 />
