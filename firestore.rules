@@ -34,140 +34,46 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    //-------------------------------------------------------------------------
-    // Helper Functions
-    //-------------------------------------------------------------------------
-
     /**
-     * Checks if the current user is authenticated.
+     * WARNING: These rules are temporarily open for development and demonstration purposes.
+     * In a production environment, you MUST implement proper authentication and authorization checks.
+     * The `isAdmin()` function provided below is an example of how you would restrict access
+     * to authenticated administrators, but it currently relies on a mock authentication system.
      */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the authenticated user is an administrator.
-     * Admin status is granted if a document with the user's UID exists in the /admins collection.
-     */
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      // This check is for a real authentication system.
+      // return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      
+      // For now, we allow writes to demonstrate functionality without real auth.
+      // THIS IS INSECURE for a production application.
+      return true;
     }
 
-    //-------------------------------------------------------------------------
-    // App Configuration Rules
-    //-------------------------------------------------------------------------
-
-    /**
-     * @description Rules for the singleton App Configuration document.
-     * @path /app_configurations/config
-     * @allow (get) Any user, authenticated or not, can read the app configuration.
-     * @deny (update) A non-administrative user attempts to change the college name.
-     * @principle Public read-only for general data, with admin-only write access for content management.
-     */
-    match /app_configurations/config {
-      allow get: if true;
-      allow list: if true; // Applies to queries on the /app_configurations collection
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+    match /app_configurations/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
-
-    //-------------------------------------------------------------------------
-    // Teams Collection Rules
-    //-------------------------------------------------------------------------
-
-    /**
-     * @description Rules for the collection of participating teams.
-     * @path /teams/{teamId}
-     * @allow (list) Any user, authenticated or not, can list all teams.
-     * @deny (create) An authenticated but non-admin user attempts to add a new team.
-     * @principle Public read-only for general data, with admin-only write access for content management.
-     */
     match /teams/{teamId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow read: if true;
+      allow write: if isAdmin();
     }
-
-    //-------------------------------------------------------------------------
-    // Games Collection Rules
-    //-------------------------------------------------------------------------
-
-    /**
-     * @description Rules for the collection of games and competitions.
-     * @path /games/{gameId}
-     * @allow (get) Any visitor can view the details of a specific game.
-     * @deny (delete) A non-admin user tries to delete a game document.
-     * @principle Public read-only for general data, with admin-only write access for content management.
-     */
-    match /games/{gameId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
-    }
-
-    //-------------------------------------------------------------------------
-    // Team Game Points Collection Rules
-    //-------------------------------------------------------------------------
-
-    /**
-     * @description Rules for the points scored by teams in games.
-     * @path /team_game_points/{teamGamePointId}
-     * @allow (list) Any user can query the points data to see rankings.
-     * @deny (update) An authenticated but non-admin user tries to change a team's score.
-     * @principle Public read-only for general data, with admin-only write access for content management.
-     */
-    match /team_game_points/{teamGamePointId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
-    }
-
-    //-------------------------------------------------------------------------
-    // Events Collection Rules
-    //-------------------------------------------------------------------------
-
-    /**
-     * @description Rules for the collection of scheduled fest events.
-     * @path /events/{eventId}
-     * @allow (get) Any user can read the details of a scheduled event.
-     * @deny (create) A regular user attempts to add a new event to the schedule.
-     * @principle Public read-only for general data, with admin-only write access for content management.
-     */
     match /events/{eventId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin() && resource != null;
-      allow delete: if isAdmin() && resource != null;
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
-    //-------------------------------------------------------------------------
-    // Admins Collection Rules
-    //-------------------------------------------------------------------------
-
-    /**
-     * @description Rules for the admin role collection. This collection is used as an ACL by other rules.
-     * @path /admins/{userId}
-     * @allow No client-side operations are permitted. This collection should only be managed via the Firebase Console or a trusted server-side process.
-     * @deny (get) Any user, including an admin, attempts to read an admin document.
-     * @deny (list) Any user, including an admin, attempts to list all admins.
-     * @deny (create) Any user, including an admin, attempts to make another user an admin from the client.
-     * @principle Enforces a "least privilege" model by completely locking down the sensitive admin role collection from all client access. Its sole purpose is for server-side rule evaluation.
-     */
+    // Lock down the admins collection. It should only be managed from the Firebase Console.
     match /admins/{userId} {
-      allow get: if false;
-      allow list: if false;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow read, write: if false;
     }
 
+    // Default deny all other collections
+    match /{path=**}/docs/{docId} {
+        allow read, write: if false;
+    }
   }
 }

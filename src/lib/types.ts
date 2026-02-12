@@ -3,7 +3,7 @@ export type GamePoints = {
 };
 
 export type Team = {
-  id: number;
+  id: string;
   name: string;
   captain: string;
   viceCaptain: string;
@@ -13,10 +13,23 @@ export type Team = {
 };
 
 export type Event = {
-  id: number;
+  id: string;
   name: string;
   description: string;
   date: string;
   time: string;
   type: string;
 };
+
+export type AppConfiguration = {
+    id: string;
+    collegeLogoUrl: string;
+    collegeName: string;
+    festLogoUrl: string;
+    eventName: string;
+    backgroundImageUrl: string;
+    aboutUsText: string;
+    instagramHandle: string;
+    contactUsText: string;
+    gameNames: string[];
+}

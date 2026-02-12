@@ -1,14 +1,22 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
 import { Edit2, LogOut, Save, Upload } from 'lucide-react';
 import placeholderData from '@/lib/placeholder-images.json';
+import { DocumentReference } from 'firebase/firestore';
+import { AppConfiguration } from '@/lib/types';
+import { setDocumentNonBlocking } from '@/firebase';
 
-export function PageHeader() {
+interface PageHeaderProps {
+    appConfig: AppConfiguration | null;
+    configRef: DocumentReference;
+}
+
+export function PageHeader({ appConfig, configRef }: PageHeaderProps) {
   const { user, isAdmin, logout } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   
@@ -16,6 +24,18 @@ export function PageHeader() {
   const [collegeName, setCollegeName] = useState('Awesome University');
   const [collegeLogoUrl, setCollegeLogoUrl] = useState(collegeLogoPlaceholder?.imageUrl || '');
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (appConfig) {
+        setCollegeName(appConfig.collegeName || 'Awesome University');
+        setCollegeLogoUrl(appConfig.collegeLogoUrl || collegeLogoPlaceholder?.imageUrl || '');
+    }
+  }, [appConfig, collegeLogoPlaceholder]);
+
+  const handleSave = () => {
+    setDocumentNonBlocking(configRef, { collegeName, collegeLogoUrl }, { merge: true });
+    setIsEditing(false);
+  };
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -63,7 +83,7 @@ export function PageHeader() {
                 placeholder="College Name"
                 value={collegeName}
                 onChange={(e) => setCollegeName(e.target.value)}
-                className="text-lg font-bold"
+                className="text-lg font-bold bg-transparent"
               />
           </div>
         ) : (
@@ -72,7 +92,7 @@ export function PageHeader() {
       </div>
       <div className="flex items-center gap-2">
         {isAdmin && (
-          <Button variant={isEditing ? 'default' : 'outline'} size="sm" onClick={() => setIsEditing(!isEditing)}>
+          <Button variant={isEditing ? 'default' : 'outline'} size="sm" onClick={() => isEditing ? handleSave() : setIsEditing(true) }>
              {isEditing ? <Save className="mr-2 h-4 w-4"/> : <Edit2 className="mr-2 h-4 w-4"/>}
              {isEditing ? 'Save' : 'Edit'}
           </Button>

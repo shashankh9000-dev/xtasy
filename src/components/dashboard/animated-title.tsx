@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,15 +8,35 @@ import { Edit2, Save, Upload } from 'lucide-react';
 import Image from 'next/image';
 import placeholderData from '@/lib/placeholder-images.json';
 import { Card } from '@/components/ui/card';
+import { AppConfiguration } from '@/lib/types';
+import { DocumentReference } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase';
 
-export function AnimatedTitle() {
+interface AnimatedTitleProps {
+    appConfig: AppConfiguration | null;
+    configRef: DocumentReference;
+}
+
+export function AnimatedTitle({ appConfig, configRef }: AnimatedTitleProps) {
   const { isAdmin } = useAuth();
   const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [festName, setFestName] = useState('xtasy2026');
+  const [eventName, setEventName] = useState('xtasy2026');
   
   const festLogoPlaceholder = placeholderData.placeholderImages.find(p => p.id === 'fest-logo');
   const [festLogoUrl, setFestLogoUrl] = useState(festLogoPlaceholder?.imageUrl || '');
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (appConfig) {
+        setEventName(appConfig.eventName || 'xtasy2026');
+        setFestLogoUrl(appConfig.festLogoUrl || festLogoPlaceholder?.imageUrl || '');
+    }
+  }, [appConfig, festLogoPlaceholder]);
+
+  const handleSave = () => {
+    setDocumentNonBlocking(configRef, { eventName, festLogoUrl }, { merge: true });
+    setIsEditingTitle(false);
+  }
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -65,24 +85,24 @@ export function AnimatedTitle() {
             <div className="flex items-center gap-2">
                 <Input
                 type="text"
-                value={festName}
-                onChange={(e) => setFestName(e.target.value)}
+                value={eventName}
+                onChange={(e) => setEventName(e.target.value)}
                 className="font-headline text-6xl md:text-8xl font-bold bg-transparent text-center w-auto"
                 />
-                <Button size="icon" onClick={() => setIsEditingTitle(false)}>
+                <Button size="icon" onClick={handleSave}>
                 <Save />
                 </Button>
             </div>
             ) : (
             <>
                 <h1 className="font-headline text-6xl md:text-8xl font-bold animated-gradient-text tracking-tighter">
-                    {festName}
+                    {eventName}
                 </h1>
                 {isAdmin && (
                     <Button
                     size="icon"
                     variant="ghost"
-                    className="text-muted-foreground"
+                    className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                     onClick={() => setIsEditingTitle(true)}
                     >
                     <Edit2 />

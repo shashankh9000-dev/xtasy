@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -13,45 +13,73 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
-import { initialTeams, type Team } from '@/lib/data';
-import { Trash2, Edit, Save, PlusCircle, WandSparkles, Shield, User, Crown, Upload } from 'lucide-react';
+import type { Team, AppConfiguration } from '@/lib/types';
+import { Trash2, Edit, Save, PlusCircle, WandSparkles, User, Crown, Upload } from 'lucide-react';
 import { generateRankingInsightsAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase';
+import { collection, doc, DocumentReference } from 'firebase/firestore';
 
-export function RankingsSection() {
+interface RankingsSectionProps {
+  appConfig: AppConfiguration | null;
+  configRef: DocumentReference;
+}
+
+export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) {
   const { isAdmin } = useAuth();
   const { toast } = useToast();
-  const [teams, setTeams] = useState<Team[]>(initialTeams);
-  const [editingTeamId, setEditingTeamId] = useState<number | null>(null);
+  const firestore = useFirestore();
+
+  const teamsCollectionRef = useMemoFirebase(() => collection(firestore, 'teams'), [firestore]);
+  const { data: teams, isLoading: teamsLoading } = useCollection<Team>(teamsCollectionRef);
+  
+  const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [editedTeamData, setEditedTeamData] = useState<Partial<Team> | null>(null);
   const [commentary, setCommentary] = useState('Generate insights to see the latest commentary!');
   const [isGenerating, setIsGenerating] = useState(false);
   const teamLogoInputRef = useRef<HTMLInputElement>(null);
   
-  const [gameNames, setGameNames] = useState<string[]>(['Game 1', 'Game 2', 'Game 3']);
+  const [gameNames, setGameNames] = useState<string[]>([]);
   const [editingGameNameIndex, setEditingGameNameIndex] = useState<number | null>(null);
   const [editedGameName, setEditedGameName] = useState('');
 
-  const handlePointsChange = (teamId: number, gameName: string, value: string) => {
+  const [isAddTeamOpen, setIsAddTeamOpen] = useState(false);
+  const [newTeam, setNewTeam] = useState({ name: '', captain: '', viceCaptain: '' });
+
+  useEffect(() => {
+      if(appConfig?.gameNames) {
+          setGameNames(appConfig.gameNames);
+      }
+  }, [appConfig]);
+
+  const handlePointsChange = (teamId: string, gameName: string, value: string) => {
     const points = Number(value);
     if (isNaN(points)) return;
 
-    setTeams(
-      teams.map((team) => {
-        if (team.id === teamId) {
-          const newGamePoints = { ...team.gamePoints, [gameName]: points };
-          const newTotalPoints = Object.values(newGamePoints).reduce((sum, p) => sum + p, 0);
-          return { ...team, gamePoints: newGamePoints, overallPoints: newTotalPoints };
-        }
-        return team;
-      })
-    );
+    const team = teams?.find(t => t.id === teamId);
+    if (!team) return;
+
+    const newGamePoints = { ...team.gamePoints, [gameName]: points };
+    const newTotalPoints = Object.values(newGamePoints).reduce((sum, p) => sum + p, 0);
+    
+    const teamRef = doc(firestore, 'teams', teamId);
+    setDocumentNonBlocking(teamRef, { gamePoints: newGamePoints, overallPoints: newTotalPoints }, { merge: true });
   };
   
   const sortedTeams = useMemo(() => 
-    [...teams].sort((a, b) => b.overallPoints - a.overallPoints),
+    teams ? [...teams].sort((a, b) => b.overallPoints - a.overallPoints) : [],
   [teams]);
 
   const handleEditClick = (team: Team) => {
@@ -59,15 +87,42 @@ export function RankingsSection() {
     setEditedTeamData(team);
   };
 
-  const handleSaveClick = (teamId: number) => {
+  const handleSaveClick = (teamId: string) => {
     if (!editedTeamData) return;
-    setTeams(teams.map(t => t.id === teamId ? {...t, ...editedTeamData} as Team : t));
+    const teamRef = doc(firestore, 'teams', teamId);
+    setDocumentNonBlocking(teamRef, editedTeamData, { merge: true });
     setEditingTeamId(null);
     setEditedTeamData(null);
   };
 
+  const handleDeleteTeam = (teamId: string) => {
+      const teamRef = doc(firestore, 'teams', teamId);
+      deleteDocumentNonBlocking(teamRef);
+  }
+
+  const handleAddTeam = () => {
+    if (!newTeam.name || !newTeam.captain || !newTeam.viceCaptain) {
+        toast({ variant: 'destructive', title: 'Missing fields', description: 'Please fill out all team details.' });
+        return;
+    }
+    const teamToAdd = {
+        ...newTeam,
+        logoUrl: 'https://picsum.photos/seed/newteam/50/50',
+        gamePoints: gameNames.reduce((acc, name) => ({...acc, [name]: 0}), {}),
+        overallPoints: 0,
+    };
+    addDocumentNonBlocking(teamsCollectionRef, teamToAdd);
+    setNewTeam({ name: '', captain: '', viceCaptain: '' });
+    setIsAddTeamOpen(false);
+  }
+
   const handleGenerateInsights = async () => {
     setIsGenerating(true);
+    if (!teams) {
+        toast({ variant: 'destructive', title: "Error", description: "No team data to analyze." });
+        setIsGenerating(false);
+        return;
+    }
     const input = {
         teams: sortedTeams.map((team, index) => ({
             name: team.name,
@@ -104,20 +159,8 @@ export function RankingsSection() {
 
   const handleSaveGameName = (index: number) => {
     const newGameNames = [...gameNames];
-    const oldGameName = gameNames[index];
     newGameNames[index] = editedGameName;
-    setGameNames(newGameNames);
-    
-    const newTeams = teams.map(team => {
-        const newGamePoints = { ...team.gamePoints };
-        if (Object.prototype.hasOwnProperty.call(newGamePoints, oldGameName)) {
-            newGamePoints[editedGameName] = newGamePoints[oldGameName];
-            delete newGamePoints[oldGameName];
-        }
-        const newTotalPoints = Object.values(newGamePoints).reduce((sum, p) => sum + p, 0);
-        return { ...team, gamePoints: newGamePoints, overallPoints: newTotalPoints };
-    });
-    setTeams(newTeams);
+    setDocumentNonBlocking(configRef, { gameNames: newGameNames }, { merge: true });
     setEditingGameNameIndex(null);
     setEditedGameName('');
   };
@@ -151,7 +194,7 @@ export function RankingsSection() {
                             <CardTitle className="font-headline">Commentator's Insights</CardTitle>
                             <CardDescription>AI-powered analysis of the current standings.</CardDescription>
                         </div>
-                        {isAdmin && <Button onClick={handleGenerateInsights} disabled={isGenerating}>
+                        {isAdmin && <Button onClick={handleGenerateInsights} disabled={isGenerating || teamsLoading || !teams?.length}>
                             <WandSparkles className="mr-2 h-4 w-4"/>
                             {isGenerating ? "Analyzing..." : "Generate Insights"}
                         </Button>}
@@ -172,25 +215,31 @@ export function RankingsSection() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedTeams.map((team, index) => (
-                  <TableRow key={team.id} className="hover:bg-muted/20">
-                    <TableCell className="font-bold text-lg">{index + 1}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-4">
-                        <Image
-                          src={team.logoUrl}
-                          alt={`${team.name} logo`}
-                          data-ai-hint="team logo"
-                          width={40}
-                          height={40}
-                          className="rounded-full object-cover"
-                        />
-                        <span className="font-medium">{team.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right font-bold text-lg text-primary">{team.overallPoints}</TableCell>
-                  </TableRow>
-                ))}
+                {teamsLoading ? (
+                    <TableRow><TableCell colSpan={3} className="text-center">Loading teams...</TableCell></TableRow>
+                ) : sortedTeams.length > 0 ? (
+                    sortedTeams.map((team, index) => (
+                    <TableRow key={team.id} className="hover:bg-muted/20">
+                        <TableCell className="font-bold text-lg">{index + 1}</TableCell>
+                        <TableCell>
+                        <div className="flex items-center gap-4">
+                            <Image
+                            src={team.logoUrl}
+                            alt={`${team.name} logo`}
+                            data-ai-hint="team logo"
+                            width={40}
+                            height={40}
+                            className="rounded-full object-cover"
+                            />
+                            <span className="font-medium">{team.name}</span>
+                        </div>
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-lg text-primary">{team.overallPoints}</TableCell>
+                    </TableRow>
+                    ))
+                ) : (
+                    <TableRow><TableCell colSpan={3} className="text-center">No teams yet. Add a team to get started!</TableCell></TableRow>
+                )}
               </TableBody>
             </Table>
           </TabsContent>
@@ -231,7 +280,9 @@ export function RankingsSection() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {teams.map((team) => (
+                  {teamsLoading ? (
+                      <TableRow><TableCell colSpan={gameNames.length + 2} className="text-center">Loading points...</TableCell></TableRow>
+                  ) : teams?.map((team) => (
                     <TableRow key={team.id} className="hover:bg-muted/20">
                       <TableCell className="font-medium">{team.name}</TableCell>
                       {gameNames.map((name) => (
@@ -268,7 +319,9 @@ export function RankingsSection() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {teams.map((team) => (
+                    {teamsLoading ? (
+                        <TableRow><TableCell colSpan={4} className="text-center">Loading teams...</TableCell></TableRow>
+                    ): teams?.map((team) => (
                     <TableRow key={team.id} className="hover:bg-muted/20">
                         {editingTeamId === team.id ? (
                             <>
@@ -321,7 +374,7 @@ export function RankingsSection() {
                                 {isAdmin && (
                                     <TableCell className="text-right">
                                         <Button variant="ghost" size="icon" onClick={() => handleEditClick(team)}><Edit className="h-4 w-4"/></Button>
-                                        <Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="h-4 w-4"/></Button>
+                                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleDeleteTeam(team.id)}><Trash2 className="h-4 w-4"/></Button>
                                     </TableCell>
                                 )}
                             </>
@@ -331,10 +384,37 @@ export function RankingsSection() {
                 </TableBody>
                 </Table>
             </div>
-            {isAdmin && <Button className="mt-4"><PlusCircle className="mr-2"/>Add Team</Button>}
+            {isAdmin && <Button className="mt-4" onClick={() => setIsAddTeamOpen(true)}><PlusCircle className="mr-2"/>Add Team</Button>}
           </TabsContent>
         </Tabs>
       </CardContent>
+
+      <Dialog open={isAddTeamOpen} onOpenChange={setIsAddTeamOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Add New Team</DialogTitle>
+                <DialogDescription>Enter the details for the new team.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="team-name" className="text-right">Name</Label>
+                    <Input id="team-name" value={newTeam.name} onChange={e => setNewTeam({...newTeam, name: e.target.value})} className="col-span-3"/>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="captain-name" className="text-right">Captain</Label>
+                    <Input id="captain-name" value={newTeam.captain} onChange={e => setNewTeam({...newTeam, captain: e.target.value})} className="col-span-3"/>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="vice-captain-name" className="text-right">Vice-Captain</Label>
+                    <Input id="vice-captain-name" value={newTeam.viceCaptain} onChange={e => setNewTeam({...newTeam, viceCaptain: e.target.value})} className="col-span-3"/>
+                </div>
+            </div>
+            <DialogFooter>
+                <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+                <Button onClick={handleAddTeam}>Add Team</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

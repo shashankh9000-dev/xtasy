@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -9,26 +9,47 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Edit, Instagram, Save, WandSparkles } from 'lucide-react';
 import { generateAboutUsContentAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
+import { AppConfiguration } from '@/lib/types';
+import { DocumentReference } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase';
 
-export function PageFooter() {
+interface PageFooterProps {
+    appConfig: AppConfiguration | null;
+    configRef: DocumentReference;
+}
+
+export function PageFooter({ appConfig, configRef }: PageFooterProps) {
   const { isAdmin } = useAuth();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
-  const [aboutUs, setAboutUs] = useState(
+  const [aboutUsText, setAboutUsText] = useState(
     'xtasy2026 is more than just a fest; it is a celebration of the vibrant spirit of our student community. A place where technology meets tradition, and creativity knows no bounds.'
   );
-  const [instagram, setInstagram] = useState('@xtasy2026');
-  const [contact, setContact] = useState('contact@xtasy2026.com');
+  const [instagramHandle, setInstagramHandle] = useState('@xtasy2026');
+  const [contactUsText, setContactUsText] = useState('contact@xtasy2026.com');
   const [isGenerating, setIsGenerating] = useState(false);
+
+  useEffect(() => {
+      if (appConfig) {
+          setAboutUsText(appConfig.aboutUsText || '');
+          setInstagramHandle(appConfig.instagramHandle || '');
+          setContactUsText(appConfig.contactUsText || '');
+      }
+  }, [appConfig]);
+
+  const handleSave = () => {
+    setDocumentNonBlocking(configRef, { aboutUsText, instagramHandle, contactUsText }, { merge: true });
+    setIsEditing(false);
+  }
 
   const handleGenerateAboutUs = async () => {
     setIsGenerating(true);
     const result = await generateAboutUsContentAction({
-      festName: 'xtasy2026',
+      festName: appConfig?.eventName || 'xtasy2026',
       purpose: 'A vibrant college fest celebrating technology, culture, and sports.',
     });
     if (result.success && result.content) {
-      setAboutUs(result.content);
+      setAboutUsText(result.content);
       toast({ title: 'Success', description: "'About Us' content generated!" });
     } else {
       toast({ variant: 'destructive', title: 'Error', description: result.error });
@@ -42,7 +63,7 @@ export function PageFooter() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="font-headline text-2xl">Get In Touch</CardTitle>
           {isAdmin && (
-            <Button variant={isEditing ? 'default': 'outline'} size="sm" onClick={() => setIsEditing(!isEditing)}>
+            <Button variant={isEditing ? 'default': 'outline'} size="sm" onClick={() => isEditing ? handleSave() : setIsEditing(true)}>
               {isEditing ? <Save className="mr-2"/> : <Edit className="mr-2"/> }
               {isEditing ? 'Save' : 'Edit Footer'}
             </Button>
@@ -61,32 +82,32 @@ export function PageFooter() {
             </h3>
             {isEditing ? (
               <Textarea
-                value={aboutUs}
-                onChange={(e) => setAboutUs(e.target.value)}
+                value={aboutUsText}
+                onChange={(e) => setAboutUsText(e.target.value)}
                 className="h-32 bg-transparent"
               />
             ) : (
-              <p className="text-muted-foreground">{aboutUs}</p>
+              <p className="text-muted-foreground">{aboutUsText}</p>
             )}
           </div>
           <div className="space-y-4">
             <div>
               <h3 className="font-headline text-lg font-semibold mb-2">Follow Us</h3>
               {isEditing ? (
-                <Input value={instagram} onChange={(e) => setInstagram(e.target.value)} className="bg-transparent" />
+                <Input value={instagramHandle} onChange={(e) => setInstagramHandle(e.target.value)} className="bg-transparent" />
               ) : (
                 <a href="#" className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
                   <Instagram />
-                  <span>{instagram}</span>
+                  <span>{instagramHandle}</span>
                 </a>
               )}
             </div>
             <div>
               <h3 className="font-headline text-lg font-semibold mb-2">Contact Us</h3>
               {isEditing ? (
-                <Input value={contact} onChange={(e) => setContact(e.target.value)} className="bg-transparent" />
+                <Input value={contactUsText} onChange={(e) => setContactUsText(e.target.value)} className="bg-transparent" />
               ) : (
-                <p className="text-muted-foreground">{contact}</p>
+                <p className="text-muted-foreground">{contactUsText}</p>
               )}
             </div>
           </div>
