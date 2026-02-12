@@ -58,6 +58,9 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
   const [isAddTeamOpen, setIsAddTeamOpen] = useState(false);
   const [newTeam, setNewTeam] = useState({ name: '', captain: '', viceCaptain: '' });
 
+  const [isAddGameOpen, setIsAddGameOpen] = useState(false);
+  const [newGameName, setNewGameName] = useState('');
+
   useEffect(() => {
       if(appConfig?.gameNames) {
           setGameNames(appConfig.gameNames);
@@ -163,6 +166,35 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
     setDocumentNonBlocking(configRef, { gameNames: newGameNames }, { merge: true });
     setEditingGameNameIndex(null);
     setEditedGameName('');
+  };
+
+  const handleAddNewGame = () => {
+    if (!newGameName.trim()) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Game name cannot be empty.',
+      });
+      return;
+    }
+
+    const updatedGameNames = [...gameNames, newGameName.trim()];
+    setDocumentNonBlocking(configRef, { gameNames: updatedGameNames }, { merge: true });
+
+    // Also update all existing teams to have a score for this new game.
+    teams?.forEach(team => {
+      const teamRef = doc(firestore, 'teams', team.id);
+      const newGamePoints = { ...team.gamePoints, [newGameName.trim()]: 0 };
+      setDocumentNonBlocking(teamRef, { gamePoints: newGamePoints }, { merge: true });
+    });
+    
+    toast({
+      title: 'Success',
+      description: `Game "${newGameName.trim()}" added successfully.`,
+    });
+
+    setNewGameName('');
+    setIsAddGameOpen(false);
   };
 
   return (
@@ -277,11 +309,19 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
                       </TableHead>
                     ))}
                     <TableHead className="text-right font-bold">Total</TableHead>
+                     {isAdmin && (
+                        <TableHead>
+                            <Button variant="outline" size="sm" onClick={() => setIsAddGameOpen(true)}>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                New Game
+                            </Button>
+                        </TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {teamsLoading ? (
-                      <TableRow><TableCell colSpan={gameNames.length + 2} className="text-center">Loading points...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={gameNames.length + 2 + (isAdmin ? 1 : 0)} className="text-center">Loading points...</TableCell></TableRow>
                   ) : teams?.map((team) => (
                     <TableRow key={team.id} className="hover:bg-muted/20">
                       <TableCell className="font-medium">{team.name}</TableCell>
@@ -300,6 +340,7 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
                         </TableCell>
                       ))}
                       <TableCell className="text-right font-bold">{team.overallPoints}</TableCell>
+                      {isAdmin && <TableCell></TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -412,6 +453,25 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
             <DialogFooter>
                 <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
                 <Button onClick={handleAddTeam}>Add Team</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAddGameOpen} onOpenChange={setIsAddGameOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Add New Game</DialogTitle>
+                <DialogDescription>Enter the name for the new game column in the points table.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="new-game-name" className="text-right">Game Name</Label>
+                    <Input id="new-game-name" value={newGameName} onChange={e => setNewGameName(e.target.value)} className="col-span-3"/>
+                </div>
+            </div>
+            <DialogFooter>
+                <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+                <Button onClick={handleAddNewGame}>Add Game</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>
