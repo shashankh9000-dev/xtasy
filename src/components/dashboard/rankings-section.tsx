@@ -9,7 +9,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -198,7 +197,7 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
   };
 
   return (
-    <Card className="shadow-xl bg-transparent">
+    <div className="space-y-8">
       <input
         type="file"
         ref={teamLogoInputRef}
@@ -206,149 +205,13 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
         className="hidden"
         accept="image/*"
       />
-      <CardHeader>
-        <CardTitle className="font-headline text-3xl">Leaderboard</CardTitle>
-        <CardDescription>Track team performance and rankings.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Tabs defaultValue="rankings">
-          <TabsList className="grid w-full grid-cols-3 bg-transparent">
-            <TabsTrigger value="rankings">Rankings</TabsTrigger>
-            <TabsTrigger value="points">Points Table</TabsTrigger>
-            <TabsTrigger value="teams">Teams</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="rankings" className="mt-4">
-            <Card className="bg-transparent">
-                <CardHeader>
-                    <div className="flex justify-between items-start">
-                        <div>
-                            <CardTitle className="font-headline">Commentator's Insights</CardTitle>
-                            <CardDescription>AI-powered analysis of the current standings.</CardDescription>
-                        </div>
-                        {isAdmin && <Button onClick={handleGenerateInsights} disabled={isGenerating || teamsLoading || !teams?.length}>
-                            <WandSparkles className="mr-2 h-4 w-4"/>
-                            {isGenerating ? "Analyzing..." : "Generate Insights"}
-                        </Button>}
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-transparent">
-                        {commentary}
-                    </p>
-                </CardContent>
-            </Card>
-            <Table className="mt-4">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[80px]">Rank</TableHead>
-                  <TableHead>Team</TableHead>
-                  <TableHead className="text-right">Total Points</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {teamsLoading ? (
-                    <TableRow><TableCell colSpan={3} className="text-center">Loading teams...</TableCell></TableRow>
-                ) : sortedTeams.length > 0 ? (
-                    sortedTeams.map((team, index) => (
-                    <TableRow key={team.id} className="hover:bg-muted/20">
-                        <TableCell className="font-bold text-lg">{index + 1}</TableCell>
-                        <TableCell>
-                        <div className="flex items-center gap-4">
-                            <Image
-                            src={team.logoUrl}
-                            alt={`${team.name} logo`}
-                            data-ai-hint="team logo"
-                            width={40}
-                            height={40}
-                            className="rounded-full object-cover"
-                            />
-                            <span className="font-medium">{team.name}</span>
-                        </div>
-                        </TableCell>
-                        <TableCell className="text-right font-bold text-lg text-primary">{team.overallPoints}</TableCell>
-                    </TableRow>
-                    ))
-                ) : (
-                    <TableRow><TableCell colSpan={3} className="text-center">No teams yet. Add a team to get started!</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </TabsContent>
-
-          <TabsContent value="points" className="mt-4">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Team</TableHead>
-                    {gameNames.map((name, index) => (
-                      <TableHead key={index} className="text-right">
-                        {isAdmin && editingGameNameIndex === index ? (
-                           <div className="flex items-center justify-end gap-2">
-                             <Input
-                               type="text"
-                               value={editedGameName}
-                               onChange={(e) => setEditedGameName(e.target.value)}
-                               className="w-28 text-right bg-transparent"
-                             />
-                             <Button size="icon" variant="ghost" onClick={() => handleSaveGameName(index)}>
-                               <Save className="h-4 w-4" />
-                             </Button>
-                           </div>
-                        ) : (
-                          <div className="flex items-center justify-end gap-2">
-                            <span>{name}</span>
-                            {isAdmin && (
-                              <Button size="icon" variant="ghost" onClick={() => handleEditGameName(index, name)}>
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </TableHead>
-                    ))}
-                    <TableHead className="text-right font-bold">Total</TableHead>
-                     {isAdmin && (
-                        <TableHead>
-                            <Button variant="outline" size="sm" onClick={() => setIsAddGameOpen(true)}>
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                New Game
-                            </Button>
-                        </TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {teamsLoading ? (
-                      <TableRow><TableCell colSpan={gameNames.length + 2 + (isAdmin ? 1 : 0)} className="text-center">Loading points...</TableCell></TableRow>
-                  ) : teams?.map((team) => (
-                    <TableRow key={team.id} className="hover:bg-muted/20">
-                      <TableCell className="font-medium">{team.name}</TableCell>
-                      {gameNames.map((name) => (
-                        <TableCell key={name} className="text-right">
-                          {isAdmin ? (
-                            <Input
-                              type="number"
-                              className="w-20 float-right text-right bg-transparent"
-                              value={team.gamePoints[name] || 0}
-                              onChange={(e) => handlePointsChange(team.id, name, e.target.value)}
-                            />
-                          ) : (
-                            team.gamePoints[name] || 0
-                          )}
-                        </TableCell>
-                      ))}
-                      <TableCell className="text-right font-bold">{team.overallPoints}</TableCell>
-                      {isAdmin && <TableCell></TableCell>}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="teams" className="mt-4">
+      
+      <Card className="shadow-xl bg-transparent border-0">
+        <CardHeader>
+          <CardTitle className="font-headline text-3xl">Teams</CardTitle>
+          <CardDescription>Manage participating teams.</CardDescription>
+        </CardHeader>
+        <CardContent>
             <div className="overflow-x-auto">
                 <Table>
                 <TableHeader>
@@ -426,9 +289,151 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
                 </Table>
             </div>
             {isAdmin && <Button className="mt-4" onClick={() => setIsAddTeamOpen(true)}><PlusCircle className="mr-2"/>Add Team</Button>}
-          </TabsContent>
-        </Tabs>
-      </CardContent>
+        </CardContent>
+      </Card>
+      
+      <Card className="shadow-xl bg-transparent border-0">
+          <CardHeader>
+            <CardTitle className="font-headline text-3xl">Leaderboard</CardTitle>
+            <CardDescription>Track team performance and rankings.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Card className="bg-transparent border-0">
+                <CardHeader>
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <CardTitle className="font-headline">Commentator's Insights</CardTitle>
+                            <CardDescription>AI-powered analysis of the current standings.</CardDescription>
+                        </div>
+                        {isAdmin && <Button onClick={handleGenerateInsights} disabled={isGenerating || teamsLoading || !teams?.length}>
+                            <WandSparkles className="mr-2 h-4 w-4"/>
+                            {isGenerating ? "Analyzing..." : "Generate Insights"}
+                        </Button>}
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-muted-foreground italic p-4 border-l-4 rounded-md bg-transparent">
+                        {commentary}
+                    </p>
+                </CardContent>
+            </Card>
+            <Table className="mt-4">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[80px]">Rank</TableHead>
+                  <TableHead>Team</TableHead>
+                  <TableHead className="text-right">Total Points</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {teamsLoading ? (
+                    <TableRow><TableCell colSpan={3} className="text-center">Loading teams...</TableCell></TableRow>
+                ) : sortedTeams.length > 0 ? (
+                    sortedTeams.map((team, index) => (
+                    <TableRow key={team.id} className="hover:bg-muted/20">
+                        <TableCell className="font-bold text-lg">{index + 1}</TableCell>
+                        <TableCell>
+                        <div className="flex items-center gap-4">
+                            <Image
+                            src={team.logoUrl}
+                            alt={`${team.name} logo`}
+                            data-ai-hint="team logo"
+                            width={40}
+                            height={40}
+                            className="rounded-full object-cover"
+                            />
+                            <span className="font-medium">{team.name}</span>
+                        </div>
+                        </TableCell>
+                        <TableCell className="text-right font-bold text-lg text-primary">{team.overallPoints}</TableCell>
+                    </TableRow>
+                    ))
+                ) : (
+                    <TableRow><TableCell colSpan={3} className="text-center">No teams yet. Add a team to get started!</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+      </Card>
+
+      <Card className="shadow-xl bg-transparent border-0">
+          <CardHeader>
+            <CardTitle className="font-headline text-3xl">Points Table</CardTitle>
+            <CardDescription>Edit points for each game.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Team</TableHead>
+                    {gameNames.map((name, index) => (
+                      <TableHead key={index} className="text-right">
+                        {isAdmin && editingGameNameIndex === index ? (
+                           <div className="flex items-center justify-end gap-2">
+                             <Input
+                               type="text"
+                               value={editedGameName}
+                               onChange={(e) => setEditedGameName(e.target.value)}
+                               className="w-28 text-right bg-transparent"
+                             />
+                             <Button size="icon" variant="ghost" onClick={() => handleSaveGameName(index)}>
+                               <Save className="h-4 w-4" />
+                             </Button>
+                           </div>
+                        ) : (
+                          <div className="flex items-center justify-end gap-2">
+                            <span>{name}</span>
+                            {isAdmin && (
+                              <Button size="icon" variant="ghost" onClick={() => handleEditGameName(index, name)}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </TableHead>
+                    ))}
+                    <TableHead className="text-right font-bold">Total</TableHead>
+                     {isAdmin && (
+                        <TableHead>
+                            <Button variant="outline" size="sm" onClick={() => setIsAddGameOpen(true)}>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                New Game
+                            </Button>
+                        </TableHead>
+                    )}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {teamsLoading ? (
+                      <TableRow><TableCell colSpan={gameNames.length + 2 + (isAdmin ? 1 : 0)} className="text-center">Loading points...</TableCell></TableRow>
+                  ) : teams?.map((team) => (
+                    <TableRow key={team.id} className="hover:bg-muted/20">
+                      <TableCell className="font-medium">{team.name}</TableCell>
+                      {gameNames.map((name) => (
+                        <TableCell key={name} className="text-right">
+                          {isAdmin ? (
+                            <Input
+                              type="number"
+                              className="w-20 float-right text-right bg-transparent"
+                              value={team.gamePoints[name] || 0}
+                              onChange={(e) => handlePointsChange(team.id, name, e.target.value)}
+                            />
+                          ) : (
+                            team.gamePoints[name] || 0
+                          )}
+                        </TableCell>
+                      ))}
+                      <TableCell className="text-right font-bold">{team.overallPoints}</TableCell>
+                      {isAdmin && <TableCell></TableCell>}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+      </Card>
+
 
       <Dialog open={isAddTeamOpen} onOpenChange={setIsAddTeamOpen}>
         <DialogContent>
@@ -475,6 +480,6 @@ export function RankingsSection({ appConfig, configRef }: RankingsSectionProps) 
             </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   );
 }
