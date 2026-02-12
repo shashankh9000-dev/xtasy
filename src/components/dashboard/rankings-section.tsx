@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import {
   Table,
   TableBody,
@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
 import { initialTeams, type Team, type GamePoints } from '@/lib/data';
-import { Trash2, Edit, Save, PlusCircle, WandSparkles, Shield, User, Crown } from 'lucide-react';
+import { Trash2, Edit, Save, PlusCircle, WandSparkles, Shield, User, Crown, Upload } from 'lucide-react';
 import { generateRankingInsightsAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -28,6 +28,7 @@ export function RankingsSection() {
   const [editedTeamData, setEditedTeamData] = useState<Partial<Team> | null>(null);
   const [commentary, setCommentary] = useState('Generate insights to see the latest commentary!');
   const [isGenerating, setIsGenerating] = useState(false);
+  const teamLogoInputRef = useRef<HTMLInputElement>(null);
 
   const gameNames = ['Game 1', 'Game 2', 'Game 3'];
 
@@ -83,8 +84,26 @@ export function RankingsSection() {
     setIsGenerating(false);
   }
 
+  const handleTeamLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setEditedTeamData(prev => ({...prev, logoUrl: reader.result as string}));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   return (
     <Card className="shadow-xl bg-card/80 backdrop-blur-sm">
+      <input
+        type="file"
+        ref={teamLogoInputRef}
+        onChange={handleTeamLogoChange}
+        className="hidden"
+        accept="image/*"
+      />
       <CardHeader>
         <CardTitle className="font-headline text-3xl">Leaderboard</CardTitle>
         <CardDescription>Track team performance and rankings.</CardDescription>
@@ -205,20 +224,34 @@ export function RankingsSection() {
                             <>
                                 <TableCell>
                                     <div className="flex items-center gap-2">
-                                        <Shield/>
-                                        <Input value={editedTeamData?.name} onChange={e => setEditedTeamData({...editedTeamData, name: e.target.value})} />
+                                        <div className="relative group">
+                                            <Image
+                                                src={editedTeamData?.logoUrl || team.logoUrl}
+                                                alt="team logo"
+                                                width={40}
+                                                height={40}
+                                                className="rounded-full object-cover"
+                                            />
+                                            <div 
+                                                className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                                onClick={() => teamLogoInputRef.current?.click()}
+                                            >
+                                                <Upload size={20} className="text-white" />
+                                            </div>
+                                        </div>
+                                        <Input value={editedTeamData?.name || ''} onChange={e => setEditedTeamData({...editedTeamData, name: e.target.value})} />
                                     </div>
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex items-center gap-2">
                                         <Crown/>
-                                        <Input value={editedTeamData?.captain} onChange={e => setEditedTeamData({...editedTeamData, captain: e.target.value})} />
+                                        <Input value={editedTeamData?.captain || ''} onChange={e => setEditedTeamData({...editedTeamData, captain: e.target.value})} />
                                     </div>
                                 </TableCell>
                                 <TableCell>
                                     <div className="flex items-center gap-2">
                                         <User/>
-                                        <Input value={editedTeamData?.viceCaptain} onChange={e => setEditedTeamData({...editedTeamData, viceCaptain: e.target.value})} />
+                                        <Input value={editedTeamData?.viceCaptain || ''} onChange={e => setEditedTeamData({...editedTeamData, viceCaptain: e.target.value})} />
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-right">
@@ -229,7 +262,7 @@ export function RankingsSection() {
                             <>
                                 <TableCell>
                                     <div className="flex items-center gap-4">
-                                        <Image src={team.logoUrl} alt={`${team.name} logo`} width={40} height={40} className="rounded-full"/>
+                                        <Image src={team.logoUrl} alt={`${team.name} logo`} data-ai-hint="team logo" width={40} height={40} className="rounded-full"/>
                                         <span className="font-medium">{team.name}</span>
                                     </div>
                                 </TableCell>

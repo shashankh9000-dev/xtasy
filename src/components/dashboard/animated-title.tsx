@@ -59,34 +59,38 @@ export function AnimatedTitle() {
         </div>
       </div>
 
-      <div className="relative group text-center mt-6">
-        {isEditingTitle ? (
-          <div className="flex items-center gap-2">
-            <Input
-              type="text"
-              value={festName}
-              onChange={(e) => setFestName(e.target.value)}
-              className="font-headline text-6xl md:text-8xl font-bold bg-transparent text-center w-auto"
-            />
-            <Button size="icon" onClick={() => setIsEditingTitle(false)}>
-              <Save />
-            </Button>
-          </div>
-        ) : (
-          <h1 className="font-headline text-6xl md:text-8xl font-bold animated-gradient-text tracking-tighter">
-            {festName}
-          </h1>
-        )}
-        {isAdmin && !isEditingTitle && (
-          <Button
-            size="icon"
-            variant="ghost"
-            className="absolute top-0 right-2 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
-            onClick={() => setIsEditingTitle(true)}
-          >
-            <Edit2 />
-          </Button>
-        )}
+      <div className="relative text-center mt-6">
+        <div className="flex items-center justify-center gap-4 group">
+            {isEditingTitle ? (
+            <div className="flex items-center gap-2">
+                <Input
+                type="text"
+                value={festName}
+                onChange={(e) => setFestName(e.target.value)}
+                className="font-headline text-6xl md:text-8xl font-bold bg-transparent text-center w-auto"
+                />
+                <Button size="icon" onClick={() => setIsEditingTitle(false)}>
+                <Save />
+                </Button>
+            </div>
+            ) : (
+            <>
+                <h1 className="font-headline text-6xl md:text-8xl font-bold animated-gradient-text tracking-tighter">
+                    {festName}
+                </h1>
+                {isAdmin && (
+                    <Button
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground"
+                    onClick={() => setIsEditingTitle(true)}
+                    >
+                    <Edit2 />
+                    </Button>
+                )}
+            </>
+            )}
+        </div>
       </div>
       <p className="mt-4 text-muted-foreground text-lg">Welcome to the future of college fests.</p>
     </Card>
